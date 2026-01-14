@@ -475,9 +475,9 @@ final class AleTokenStressTests: XCTestCase {
     func testVeryLongInput() {
         let megabyte = String(repeating: "a", count: 1_000_000)
         
-        let start = CFAbsoluteTimeGetCurrent()
+        let start = Date().timeIntervalSinceReferenceDate
         let result = tokenizer.encode(megabyte)
-        let elapsed = CFAbsoluteTimeGetCurrent() - start
+        let elapsed = Date().timeIntervalSinceReferenceDate - start
         
         XCTAssertEqual(result.count, 1_000_000)
         print("Encoded 1MB in \(elapsed) seconds")
