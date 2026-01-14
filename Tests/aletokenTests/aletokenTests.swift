@@ -506,4 +506,31 @@ final class AleTokenStressTests: XCTestCase {
             XCTAssertNotNil(decoded)
         }
     }
+
+    func testCL100kRegexSplittingCompliance() throws {
+        let tokenizer = try AleToken(ranks: [:] as [[UInt8]: Int], encoding: .cl100k_base)
+        
+        let cases: [(String, [String])] = [
+            ("!A", ["!A"]),
+            (" A", [" A"]),
+            ("'t", ["'t"]),
+            
+            // Newlines: Correct behavior is to MERGE them because \s includes newlines
+            ("\n\n", ["\n\n"]),
+            
+            // Spaces: Merge them
+            ("   ", ["   "]),
+            
+            ("!!\n", ["!!\n"]),
+            ("...", ["..."]),
+            ("don't", ["don", "'t"]),
+            ("12345", ["123", "45"]),
+            ("!1", ["!", "1"])
+        ]
+        
+        for (input, expected) in cases {
+            let matches = tokenizer.verifyRegexMatches(input)
+            XCTAssertEqual(matches, expected, "Regex split mismatch for input: '\(input.debugDescription)'")
+        }
+    }
 }

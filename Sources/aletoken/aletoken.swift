@@ -3,7 +3,7 @@ import Foundation
 public final class AleToken: @unchecked Sendable {
     
     /// cl100k_base pattern - used by GPT-4, GPT-3.5-turbo, text-embedding-ada-002
-    private static let cl100kPattern = #"'(?i:[sdmt]|ll|ve|re)|[^\r\n\p{L}\p{N}]?\p{L}+|\p{N}{1,3}| ?[^\s\p{L}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+"#
+    private static let cl100kPattern = #"(?i:'[sdmt]|'ll|'ve|'re)|(?>[^\r\n\p{L}\p{N}]?\p{L}+)|(?>\p{N}{1,3})| ?(?>[^\s\p{L}\p{N}]+[\r\n]*)|(?>\s+)$|\s*[\r\n]|\s+(?!\S)|\s"#
     
     /// o200k_base pattern - used by GPT-4o, GPT-4o-mini
     private static let o200kPattern = #"[^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]*[\p{Ll}\p{Lm}\p{Lo}\p{M}]+(?i:'s|'t|'re|'ve|'m|'ll|'d)?|[^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]+[\p{Ll}\p{Lm}\p{Lo}\p{M}]*(?i:'s|'t|'re|'ve|'m|'ll|'d)?|\p{N}{1,3}| ?[^\s\p{L}\p{N}]+[\r\n/]*|\s*[\r\n]+|\s+(?!\S)|\s+"#
@@ -443,7 +443,6 @@ extension AleToken {
         guard FileManager.default.fileExists(atPath: url.path) else {
             throw AleTokenError.fileNotFound(url)
         }
-        
         let content: String
         do { content = try String(contentsOf: url, encoding: .utf8) }
         catch { throw AleTokenError.fileReadFailed(error.localizedDescription) }
@@ -452,17 +451,16 @@ extension AleToken {
         ranks.reserveCapacity(100_000)
         
         content.enumerateLines { line, _ in
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
-            guard !trimmed.isEmpty, let spaceIndex = trimmed.firstIndex(of: " ") else { return }
+            let parts = line.split(whereSeparator: { $0.isWhitespace })
+            guard parts.count >= 2 else { return }
             
-            let base64Part = String(trimmed[..<spaceIndex])
-            let rankPart = String(trimmed[trimmed.index(after: spaceIndex)...])
+            let base64Part = String(parts[0])
+            let rankPart = String(parts[1])
             
             if let data = Data(base64Encoded: base64Part), let rank = Int(rankPart) {
                 ranks[Array(data)] = rank
             }
         }
-        
         if ranks.isEmpty { throw AleTokenError.invalidFileFormat("No valid ranks found") }
         
         let detectedEncoding = encoding ?? detectEncoding(from: url)
@@ -513,7 +511,7 @@ extension AleToken {
     ]
     
     public static let o200kSpecialTokens: [String: Int] = [
-        "<|endoftext|>": 199999, "<|endofprompt|>": 200018, "<|im_start|>": 200264, "<|im_end|>": 200265
+        "<|endoftext|>": 199999, "<|endofprompt|>": 200018
     ]
 }
 
